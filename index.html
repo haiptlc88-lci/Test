@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sticky note – Lịch hôm nay</title>
+<meta name="claude:search" content="Một tờ giấy ghi nhớ màu vàng hiển thị lịch trong ngày: giờ làm việc, nghỉ, tập luyện, học tiếng Trung, đọc sách. Tự nhận biết hôm nay là thứ mấy và tô sáng việc đang diễn ra. Chạm vào từng dòng để đánh dấu đã xong. Giống ứng dụng sticky notes hoặc bảng việc cần làm hằng ngày.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e4d8;--ink:#2b2a26;--note:#fff176;--note2:#ffee58;--line:rgba(60,50,0,.18);--now:#ffb300;--muted:rgba(43,42,38,.5);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#26241f}}
+:root[data-theme="dark"]{--bg:#26241f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{font-family:"Patrick Hand","Segoe Print","Comic Sans MS",sans-serif;color:var(--ink);padding:18px 12px 28px;display:flex;justify-content:center}
+.note{width:100%;max-width:420px;background:linear-gradient(var(--note),var(--note2));padding:22px 18px 20px;transform:rotate(-.6deg);box-shadow:0 14px 22px -10px rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.08);position:relative;border-radius:2px 2px 6px 18px}
+.note:before{content:"";position:absolute;top:-10px;left:50%;width:84px;height:22px;margin-left:-42px;background:rgba(255,255,255,.45);transform:rotate(2deg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+h1{margin:0;font-size:30px;line-height:1.1;font-weight:400}
+.sub{font-size:17px;color:var(--muted);margin:2px 0 8px}
+.days{display:flex;gap:4px;margin:0 0 10px}
+.days button{flex:1;font:inherit;font-size:16px;padding:3px 0;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--note)}
+.today{background:rgba(255,255,255,.55);border:1.5px dashed var(--ink);border-radius:8px;padding:6px 10px;margin:0 0 10px;font-size:18px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:baseline;padding:5px 4px;border-bottom:1px dashed var(--line);font-size:18px;line-height:1.25;cursor:pointer;border-radius:4px}
+li .t{flex:0 0 78px;color:var(--muted);font-size:16px}
+li .a{flex:1}
+li .c{flex:0 0 22px;text-align:center}
+li.now{background:var(--now);border-bottom-color:transparent;box-shadow:0 0 0 2px var(--ink)}
+li.now .t{color:var(--ink)}
+li.past:not(.done) .a{opacity:.55}
+li.done .a{text-decoration:line-through;opacity:.5}
+li.key .a{font-weight:700}
+li:focus-visible,.days button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.foot{margin-top:10px;font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="note">
+  <h1 id="h"></h1>
+  <p class="sub" id="s"></p>
+  <div class="days" id="d" role="group" aria-label="Chọn ngày"></div>
+  <div class="today" id="w"></div>
+  <ul id="l"></ul>
+  <p class="foot">Chạm vào dòng để đánh dấu đã xong. Ngủ đủ 7 giờ quan trọng hơn tập.</p>
+</main>
+<script>
+var WD=[
+["5:45","5:50","Thức dậy, uống nước ấm"],
+["5:50","6:25","Tập dây kháng lực + chống đẩy","k"],
+["6:25","6:50","Giãn cơ, xả nước ấm nhanh, rửa mặt"],
+["6:50","7:05","Ăn sáng, chuẩn bị cho con"],
+["7:05","7:30","Đưa con đi học, đi làm"],
+["7:30","9:00","Làm việc tập trung (việc khó nhất)","k"],
+["9:00","9:10","Nghỉ: đứng dậy, uống nước"],
+["9:10","10:15","Làm việc"],
+["10:15","10:25","Nghỉ: trà/cà phê, nhìn xa 20 giây"],
+["10:25","11:30","Làm việc, chốt việc buổi sáng"],
+["11:30","12:00","Ăn trưa"],
+["12:00","12:10","Đi bộ nhẹ"],
+["12:10","12:50","Ngủ trưa 40 phút","k"],
+["12:50","13:00","Rửa mặt, uống nước"],
+["13:00","13:40","Học tiếng Trung","k"],
+["13:40","14:00","Nghỉ / đọc Kindle 10–15 phút"],
+["14:00","15:30","Làm việc"],
+["15:30","15:40","Nghỉ: giãn cổ vai gáy"],
+["15:40","17:00","Làm việc"],
+["17:00","17:10","Nghỉ: hít thở sâu, uống nước"],
+["17:10","18:30","Làm việc, ghi kế hoạch ngày mai"],
+["18:30","18:45","Đi về nhà"],
+["18:45","19:45","Ăn tối, chơi với con"],
+["19:45","20:00","Nghỉ (khung tập dự phòng)"],
+["20:00","21:00","Làm việc tại nhà"],
+["21:00","21:10","Nghỉ"],
+["21:10","21:40","Làm việc"],
+["21:40","21:55","Tắm nước ấm 37–39°C","k"],
+["21:55","22:00","Sấy tóc, uống nước ấm"],
+["22:00","22:20","Đọc Kindle (độ sáng thấp)","k"],
+["22:20","22:30","Chuẩn bị đồ ngày mai, tắt đèn"],
+["22:30","29:45","Ngủ","k"]];
+var SD=[
+["6:30","7:00","Thức dậy, uống nước"],
+["7:00","7:50","Tập chính 45–60 phút","k"],
+["7:50","9:00","Giãn cơ, tắm, ăn sáng"],
+["9:00","10:00","Học tiếng Trung 60 phút","k"],
+["10:00","12:00","Gia đình, việc nhà"],
+["12:00","14:00","Ăn trưa, ngủ trưa 30–40 phút"],
+["14:00","14:30","Đọc Kindle 30 phút","k"],
+["14:30","18:00","Tự do, đi chơi cùng gia đình"],
+["20:00","20:30","Tổng kết tuần, lên kế hoạch tuần sau"],
+["22:00","30:30","Đi ngủ sớm","k"]];
+var WK=["Dây kháng lực thân trên + chống đẩy","Dây kháng lực chân + core","Nhẹ: đi bộ / giãn cơ 20 phút","Dây kháng lực toàn thân + chống đẩy","Chống đẩy + dây nhẹ 25 phút","Nghỉ tập, ngủ thêm 15–20 phút","Tập chính 45–60 phút"];
+var NM=["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","Chủ nhật"];
+var sel=(new Date().getDay()+6)%7, real=sel;
+function mins(s){var p=s.split(":");return +p[0]*60+ +p[1]}
+function key(){var d=new Date();return "lich-"+d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()+"-"+sel}
+function load(){try{return JSON.parse(localStorage.getItem(key())||"{}")}catch(e){return {}}}
+function save(o){try{localStorage.setItem(key(),JSON.stringify(o))}catch(e){}}
+function render(){
+  var rows=sel==6?SD:WD, now=new Date(), n=now.getHours()*60+now.getMinutes(), isToday=sel==real, done=load();
+  document.getElementById("h").textContent=NM[sel]+(isToday?" – hôm nay":"");
+  document.getElementById("s").textContent=isToday?"Bây giờ "+now.getHours()+":"+("0"+now.getMinutes()).slice(-2):"Xem lịch ngày khác";
+  document.getElementById("w").textContent="Tập hôm nay: "+WK[sel];
+  var d=document.getElementById("d");d.innerHTML="";
+  NM.forEach(function(x,i){var b=document.createElement("button");b.textContent=i==6?"CN":x.replace("Thứ ","T");b.setAttribute("aria-pressed",i==sel);b.setAttribute("aria-label",x);b.onclick=function(){sel=i;render()};d.appendChild(b)});
+  var ul=document.getElementById("l");ul.innerHTML="";
+  rows.forEach(function(r,i){
+    var s=mins(r[0]),e=mins(r[1]),late=isToday&&n<400&&e>1440; var nn=late?n+1440:n;
+    var cur=isToday&&nn>=s&&nn<e, past=isToday&&nn>=e;
+    var li=document.createElement("li");li.tabIndex=0;li.setAttribute("role","checkbox");
+    li.className=(cur?"now ":"")+(past?"past ":"")+(r[3]=="k"?"key ":"")+(done[i]?"done":"");
+    li.setAttribute("aria-checked",!!done[i]);
+    li.innerHTML='<span class="t">'+r[0]+'</span><span class="a">'+r[2]+'</span><span class="c">'+(done[i]?"✓":"")+'</span>';
+    function tog(){var o=load();o[i]=!o[i];save(o);render()}
+    li.onclick=tog;li.onkeydown=function(ev){if(ev.key==" "||ev.key=="Enter"){ev.preventDefault();tog()}};
+    ul.appendChild(li);
+    if(cur)setTimeout(function(){li.scrollIntoView({block:"center",behavior:"smooth"})},50);
+  });
+}
+render();setInterval(function(){if(sel==real)render()},60000);
+</script>
+</body>
+</html>
